@@ -36,6 +36,7 @@ export default function Letter() {
         <Reveal type="scale" delay={2}>
           <article
             className="surface-paper relative p-8 md:p-12 overflow-hidden"
+          >
             {/* paper grain */}
             <div
               className="absolute inset-0 opacity-[0.15] pointer-events-none"

@@ -29,7 +29,7 @@ export default function Message() {
             {siteData.message.lines.map((line, i) => (
               <p
                 key={i}
-                className="text-lg md:text-xl text-[var(--fg-soft)] leading-loose text-center"
+                className="text-body-lg text-[var(--fg-soft)] leading-loose text-center"
               >
                 {line}
               </p>
@@ -42,7 +42,7 @@ export default function Message() {
             className="block h-px w-24 mx-auto mb-6 bg-gradient-to-l from-transparent via-[var(--accent)] to-transparent"
             aria-hidden="true"
           />
-          <p className="ar-display text-2xl md:text-3xl text-gradient-rose text-center leading-relaxed px-4">
+          <p className="ar-display text-display-sm text-gradient-rose text-center leading-relaxed px-4">
             {siteData.message.emphasis}
           </p>
           <span

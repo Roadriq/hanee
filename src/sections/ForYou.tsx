@@ -24,7 +24,7 @@ export default function ForYou() {
         />
 
         <Reveal type="up" delay={1}>
-          <p className="text-center text-[var(--fg-muted)] text-sm md:text-base mb-10 leading-relaxed">
+          <p className="text-center text-[var(--fg-muted)] text-body mb-10 leading-relaxed">
             {siteData.forYou.subheading}
           </p>
         </Reveal>
@@ -38,8 +38,8 @@ export default function ForYou() {
                   key={i}
                   className={
                     isLast
-                      ? 'ar-display text-2xl md:text-3xl text-gradient-warm text-center leading-relaxed pt-6'
-                      : 'text-lg md:text-xl text-[var(--fg-soft)] text-center leading-loose'
+                      ? 'ar-display text-display-md text-gradient-warm text-center leading-relaxed pt-6'
+                      : 'text-body-lg text-[var(--fg-soft)] text-center leading-loose'
                   }
                 >
                   {line.text}

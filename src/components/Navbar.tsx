@@ -53,7 +53,7 @@ export default function Navbar({ entered }: NavbarProps) {
         <nav className="mx-auto max-w-7xl px-5 md:px-8 h-16 flex items-center justify-between">
           {/* Site name — right side in RTL */}
           <span
-            className="ar-display text-xl text-gradient-warm cursor-pointer"
+            className="ar-display text-xl text-gradient-warm cursor-pointer tracking-tight"
             onClick={() => handleNav('home')}
             role="button"
             tabIndex={0}

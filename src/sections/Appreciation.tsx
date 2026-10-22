@@ -39,9 +39,9 @@ export default function Appreciation() {
                     />
                   )}
                   <span
-                    className={`relative z-10 shrink-0 w-9 h-9 rounded-full border flex items-center justify-center text-xs font-sans-ar ${
+                    className={`relative z-10 shrink-0 w-9 h-9 rounded-full border flex items-center justify-center text-label font-sans-ar ${
                       isEnd
-                        ? 'border-[var(--accent)] text-[var(--accent-soft)]'
+                        ? 'border-[var(--accent)] text-[var(--accent-soft)] bg-[var(--bg-warm)]'
                         : 'border-[var(--line-strong)] text-[var(--fg-muted)]'
                     }`}
                   >
@@ -50,8 +50,8 @@ export default function Appreciation() {
                   <p
                     className={`flex-1 leading-relaxed pt-1 ${
                       isEnd
-                        ? 'ar-display text-xl md:text-2xl text-[var(--fg)]'
-                        : 'text-lg text-[var(--fg-soft)] font-sans-ar'
+                        ? 'ar-display text-display-sm text-[var(--fg)]'
+                        : 'text-body-lg text-[var(--fg-soft)] font-sans-ar'
                     }`}
                   >
                     {msg.text}

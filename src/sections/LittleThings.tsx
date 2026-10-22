@@ -26,16 +26,16 @@ export default function LittleThings() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           {siteData.littleThings.items.map((item, i) => (
             <Reveal key={i} type="up" delay={(i % 2) + 1}>
-              <article className="card-lift rounded-2xl border border-[var(--line)] bg-[var(--bg-card)] p-6 md:p-7 h-full">
+              <article className="surface-card card-lift p-6 md:p-7 h-full">
                 <div className="flex items-center gap-3 mb-3">
-                  <span className="text-xs font-sans-ar text-[var(--gold)] tracking-widest shrink-0">
+                  <span className="text-label font-sans-ar text-[var(--gold)] tracking-widest shrink-0">
                     {String(i + 1).padStart(2, '0')}
                   </span>
-                  <h3 className="ar-display text-xl text-[var(--fg)] leading-snug">
+                  <h3 className="ar-display text-display-sm text-[var(--fg)] leading-snug">
                     {item.label}
                   </h3>
                 </div>
-                <p className="text-[var(--fg-soft)] leading-loose text-base">
+                <p className="text-[var(--fg-soft)] leading-loose text-body">
                   {item.message}
                 </p>
               </article>

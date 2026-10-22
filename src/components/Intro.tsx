@@ -67,16 +67,16 @@ export default function Intro({ onEnter }: IntroProps) {
       />
 
       <div className="relative z-10 flex w-full max-w-2xl flex-col items-center gap-8 px-6 text-center sm:gap-10">
-        <h1 className="ar-display text-7xl md:text-9xl text-gradient-warm text-shadow-soft animate-fade-in d-2">
+        <h1 className="ar-display text-display-xl text-gradient-warm text-shadow-soft animate-fade-in d-2">
           {siteData.name}
         </h1>
-        <p className="max-w-xl text-base leading-relaxed text-[var(--fg-muted)] animate-fade-in d-4 sm:text-lg md:text-xl">
+        <p className="max-w-xl text-body-lg leading-relaxed text-[var(--fg-muted)] animate-fade-in d-4">
           {siteData.intro.subtitle}
         </p>
         <button
           onClick={enter}
           onKeyDown={onKey}
-          className="shimmer-btn rounded-full border border-[var(--accent)] bg-[var(--bg-soft)]/60 px-10 py-4 text-base font-sans-ar tracking-wide text-[var(--fg)] transition-all hover:border-[var(--accent-soft)] hover:bg-[var(--bg-warm)]/60 animate-fade-in d-6 sm:px-12 sm:py-4 sm:text-lg"
+          className="shimmer-btn rounded-full border border-[var(--accent)] bg-[var(--bg-soft)]/60 px-10 py-4 text-body font-sans-ar text-[var(--fg)] transition-all hover:border-[var(--accent-soft)] hover:bg-[var(--bg-warm)]/60 animate-fade-in d-6 sm:px-12"
           aria-label={siteData.intro.buttonText}
         >
           {siteData.intro.buttonText}

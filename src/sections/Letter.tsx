@@ -35,15 +35,7 @@ export default function Letter() {
 
         <Reveal type="scale" delay={2}>
           <article
-            className="relative rounded-2xl p-8 md:p-12 overflow-hidden"
-            style={{
-              background:
-                'linear-gradient(160deg, var(--bg-soft) 0%, var(--bg-warm) 100%)',
-              border: '1px solid var(--line-strong)',
-              boxShadow:
-                'inset 0 1px 0 rgba(245,237,227,0.03), 0 20px 60px -20px rgba(0,0,0,0.5), 0 0 80px -30px rgba(200,146,140,0.15)',
-            }}
-          >
+            className="surface-paper relative p-8 md:p-12 overflow-hidden"
             {/* paper grain */}
             <div
               className="absolute inset-0 opacity-[0.15] pointer-events-none"
@@ -73,11 +65,11 @@ export default function Letter() {
             <CornerMark className="bottom-3 end-3 border-b border-e rounded-bl-sm" />
 
             <div className="relative z-10">
-              <p className="text-xs text-[var(--fg-muted)] mb-6 font-sans-ar tracking-wide">
+              <p className="text-label text-[var(--fg-muted)] mb-6 font-sans-ar">
                 {siteData.letter.date}
               </p>
 
-              <h3 className="ar-display text-2xl md:text-3xl text-[var(--fg)] mb-8">
+              <h3 className="ar-display text-display-sm text-[var(--fg)] mb-8">
                 {siteData.letter.greeting}
               </h3>
 
@@ -85,7 +77,7 @@ export default function Letter() {
                 {siteData.letter.body.map((para, i) => (
                   <p
                     key={i}
-                    className="text-[var(--fg-soft)] leading-loose text-base md:text-lg font-sans-ar"
+                    className="text-[var(--fg-soft)] leading-loose text-body font-sans-ar"
                   >
                     {para}
                   </p>
@@ -100,7 +92,7 @@ export default function Letter() {
                 <p className="text-[var(--fg-muted)] text-sm font-sans-ar">
                   {siteData.letter.closing}
                 </p>
-                <p className="ar-display text-2xl text-gradient-warm">
+                <p className="ar-display text-display-sm text-gradient-warm">
                   {siteData.letter.signature}
                 </p>
               </div>

@@ -30,7 +30,7 @@ export default function Surprise() {
         />
 
         <Reveal type="scale" delay={1} className="mt-8">
-          <div className="relative rounded-2xl border border-[var(--line-strong)] p-8 md:p-10 overflow-hidden text-center">
+          <div className="relative surface-paper p-8 md:p-10 overflow-hidden text-center">
             {/* corner accents */}
             <span className="absolute top-2 start-2 w-5 h-5 border-t border-s" style={{ borderColor: 'rgba(200, 146, 140, 0.3)' }} aria-hidden="true" />
             <span className="absolute top-2 end-2 w-5 h-5 border-t border-e" style={{ borderColor: 'rgba(200, 146, 140, 0.3)' }} aria-hidden="true" />
@@ -40,12 +40,12 @@ export default function Surprise() {
             {!revealed ? (
               <div className="flex flex-col items-center gap-6">
                 <Sparkles className="w-6 h-6 text-[var(--gold)] animate-gentle-pulse" />
-                <p className="text-[var(--fg-soft)] text-lg leading-relaxed">
+                <p className="text-[var(--fg-soft)] text-body leading-relaxed">
                   {siteData.surprise.buttonHint}
                 </p>
                 <button
                   onClick={reveal}
-                  className="shimmer-btn rounded-full border border-[var(--accent)] bg-[var(--bg-soft)]/60 px-7 py-3 text-[var(--fg)] text-sm font-sans-ar transition-all hover:border-[var(--accent-soft)] hover:bg-[var(--bg-warm)]/60"
+                  className="shimmer-btn rounded-full border border-[var(--accent)] bg-[var(--bg-soft)]/60 px-7 py-3 text-[var(--fg)] text-body font-sans-ar transition-all hover:border-[var(--accent-soft)] hover:bg-[var(--bg-warm)]/60"
                   aria-label="اكشف المفاجأة"
                 >
                   {siteData.surprise.hint}
@@ -53,14 +53,14 @@ export default function Surprise() {
               </div>
             ) : (
               <div className="animate-fade-in flex flex-col items-center gap-5">
-                <h3 className="ar-display text-3xl text-gradient-warm">
+                <h3 className="ar-display text-display-md text-gradient-warm">
                   {siteData.surprise.title}
                 </h3>
                 <span
                   className="block h-px w-20 bg-gradient-to-l from-transparent via-[var(--accent)] to-transparent"
                   aria-hidden="true"
                 />
-                <p className="text-[var(--fg-soft)] leading-loose text-lg max-w-md">
+                <p className="text-[var(--fg-soft)] leading-loose text-body-lg max-w-md">
                   {siteData.surprise.message}
                 </p>
               </div>

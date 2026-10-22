@@ -53,21 +53,21 @@ export default function Hero() {
       <div className="relative z-10 flex flex-col items-center text-center px-6 max-w-3xl">
         <span
           ref={labelRef}
-          className={`text-xs tracking-[0.35em] text-[var(--fg-muted)] mb-6 ${labelClass}`}
+          className={`text-label tracking-[0.35em] text-[var(--fg-muted)] mb-6 ${labelClass}`}
         >
           {siteData.hero.label}
         </span>
 
         <h1
           ref={nameRef}
-          className={`ar-display text-5xl sm:text-6xl md:text-8xl text-gradient-warm text-shadow-soft mb-8 ${nameClass}`}
+          className={`ar-display text-display-xl text-gradient-warm text-shadow-soft mb-8 ${nameClass}`}
         >
           {siteData.hero.line1}
         </h1>
 
         <p
           ref={paraRef}
-          className={`text-base md:text-lg text-[var(--fg-soft)] leading-relaxed max-w-xl ${paraClass}`}
+          className={`text-body-lg text-[var(--fg-soft)] leading-relaxed max-w-xl ${paraClass}`}
         >
           {siteData.hero.line2}
         </p>
@@ -75,7 +75,7 @@ export default function Hero() {
 
       {/* Scroll hint */}
       <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2">
-        <span className="text-xs text-[var(--fg-muted)] font-sans-ar">
+        <span className="text-label text-[var(--fg-muted)] font-sans-ar">
           {siteData.hero.scroll}
         </span>
         <ChevronDown

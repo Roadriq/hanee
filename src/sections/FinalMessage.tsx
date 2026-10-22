@@ -31,13 +31,13 @@ export default function FinalMessage() {
 
       <div className="relative z-10 flex flex-col items-center text-center max-w-2xl gap-8">
         <Reveal type="blur" delay={1}>
-          <span className="text-sm text-[var(--fg-muted)] tracking-[0.3em] font-sans-ar">
+          <span className="text-body text-[var(--fg-muted)] tracking-[0.3em] font-sans-ar">
             {siteData.final.preName}
           </span>
         </Reveal>
 
         <Reveal type="scale" delay={2}>
-          <h2 className="ar-display text-6xl md:text-8xl text-gradient-warm text-shadow-soft">
+          <h2 className="ar-display text-display-lg text-gradient-warm text-shadow-soft">
             {siteData.final.name}
           </h2>
         </Reveal>
@@ -45,19 +45,19 @@ export default function FinalMessage() {
         <Reveal type="up" delay={4}>
           <div className="flex items-center gap-4">
             <span className="block h-px w-16 bg-gradient-to-l from-transparent to-[var(--accent)]" aria-hidden="true" />
-            <span className="w-2 h-2 rounded-full bg-[var(--gold)]" aria-hidden="true" />
+            <span className="w-2 h-2 rounded-full bg-[var(--gold)] shadow-[0_0_12px_2px_rgba(201,160,99,0.3)]" aria-hidden="true" />
             <span className="block h-px w-16 bg-gradient-to-r from-transparent to-[var(--accent)]" aria-hidden="true" />
           </div>
         </Reveal>
 
         <Reveal type="up" delay={5}>
-          <p className="text-lg md:text-xl text-[var(--fg-soft)] leading-loose max-w-xl">
+          <p className="text-body-lg text-[var(--fg-soft)] leading-loose max-w-xl">
             {siteData.final.message}
           </p>
         </Reveal>
 
         <Reveal type="fade" delay={7}>
-          <p className="text-xs text-[var(--fg-muted)] tracking-wide mt-8 font-sans-ar">
+          <p className="text-label text-[var(--fg-muted)] mt-8 font-sans-ar">
             {siteData.final.footer}
           </p>
         </Reveal>

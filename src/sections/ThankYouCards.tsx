@@ -37,19 +37,17 @@ export default function ThankYouCards() {
             return (
               <Reveal key={i} type="up" delay={(i % 2) + 1}>
                 <article
-                  className={`card-lift rounded-2xl border p-6 md:p-7 transition-colors ${
-                    isOpen
-                      ? 'border-[var(--accent)] bg-[var(--bg-warm)]'
-                      : 'border-[var(--line)] bg-[var(--bg-card)]'
+                  className={`surface-card card-lift p-6 md:p-7 transition-colors ${
+                    isOpen ? '!border-[var(--accent)]' : ''
                   }`}
-                  style={{ boxShadow: isOpen ? 'var(--shadow-card-hover)' : 'var(--shadow-card)' }}
+                  style={isOpen ? { boxShadow: 'var(--shadow-card-hover)' } : undefined}
                 >
                   <div className="flex items-start justify-between gap-4">
                     <div className="flex-1 min-w-0">
-                      <span className="text-xs font-sans-ar text-[var(--gold)] tracking-widest">
+                      <span className="text-label font-sans-ar text-[var(--gold)] tracking-widest">
                         {String(i + 1).padStart(2, '0')}
                       </span>
-                      <h3 className="ar-display text-2xl text-[var(--fg)] mt-1 mb-2">
+                      <h3 className="ar-display text-display-sm text-[var(--fg)] mt-1 mb-2">
                         {card.title}
                       </h3>
                       <p className="text-sm text-[var(--fg-muted)] leading-relaxed">
@@ -76,7 +74,7 @@ export default function ThankYouCards() {
                       id={`thanks-body-${i}`}
                       className="animate-card-content mt-5 pt-5 border-t border-[var(--line)]"
                     >
-                      <p className="text-[var(--fg-soft)] leading-loose text-base">
+                      <p className="text-[var(--fg-soft)] leading-loose text-body">
                         {card.message}
                       </p>
                     </div>

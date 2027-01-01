@@ -89,6 +89,11 @@ export interface SiteData {
     message: string;
     footer: string;
   };
+  tree?: {
+    label: string;
+    heading: string;
+    caption: string;
+  };
   nav: NavItem[];
 }
 

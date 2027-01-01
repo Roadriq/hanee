@@ -13,11 +13,6 @@ export function easeOutCubic(t: number): number {
   return 1 - u * u * u;
 }
 
-export function easeInOut(t: number): number {
-  const u = clamp(t, 0, 1);
-  return u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
-}
-
 export function progressRange(t: number, start: number, end: number): number {
   return clamp((t - start) / (end - start), 0, 1);
 }
@@ -25,28 +20,47 @@ export function progressRange(t: number, start: number, end: number): number {
 export interface Projected {
   sx: number;
   sy: number;
+  /** focal / camera depth — multiply world sizes by this * unit for pixel size */
   scale: number;
   depth: number;
 }
 
+export interface Projector {
+  (x: number, y: number, z: number): Projected;
+}
+
+/**
+ * Consistent perspective projector.
+ *
+ * World units: tree height = 1 (y from 0 ground to 1 treetop), centered on
+ * the Y axis, base radius ~0.34. Rotation about the Y axis, camera on the
+ * +Z axis at distance `camDist`, looking at the tree mid-height.
+ *
+ * A single `unit` (pixels per world unit at depth = focal) scales BOTH
+ * screen axes and all object sizes, so proportions are dimensionally
+ * consistent: pixels = worldSize * (focal / depth) * unit.
+ */
 export function makeProjector(
   cx: number,
   cy: number,
   focal: number,
   camDist: number,
-  worldScale: number
-) {
-  return (x: number, y: number, z: number, rotation: number): Projected => {
-    const cos = Math.cos(rotation);
-    const sin = Math.sin(rotation);
+  unit: number,
+  rotation: number
+): Projector {
+  const cos = Math.cos(rotation);
+  const sin = Math.sin(rotation);
+  const yCam = 0.5; // camera looks at tree mid-height
+
+  return (x: number, y: number, z: number): Projected => {
     const rx = x * cos - z * sin;
     const rz = x * sin + z * cos;
-    const denom = camDist - rz;
-    const p = focal / denom;
+    const d = camDist - rz; // depth in front of camera, stays > 0 for |rz| < camDist
+    const s = focal / d;
     return {
-      sx: cx + rx * p,
-      sy: cy - (y - 0.42) * p * worldScale,
-      scale: p,
+      sx: cx + rx * s * unit,
+      sy: cy - (y - yCam) * s * unit,
+      scale: s,
       depth: rz,
     };
   };

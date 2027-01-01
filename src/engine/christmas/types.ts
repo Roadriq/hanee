@@ -7,8 +7,10 @@ export interface Vec3 {
 export interface FoliagePoint extends Vec3 {
   glyph: string;
   shade: number;
-  size: number;
+  /** normalized position along its branch spray: 0 trunk side, 1 tip */
+  along: number;
   tier: number;
+  size: number;
 }
 
 export interface Ornament extends Vec3 {
@@ -74,4 +76,6 @@ export interface RenderOptions {
   quality: Quality;
   snow: Snowflake[];
   snowOn: boolean;
+  /** when true, snow positions are not advanced */
+  paused: boolean;
 }

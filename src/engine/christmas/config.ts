@@ -1,62 +1,61 @@
 import type { GiftFinish } from './types';
 
-export const TREE_SEED = 20241225;
-
-export const TIERS = 24;
-export const ORNAMENT_COUNT = 48;
-export const GARLAND_POINTS = 200;
-export const GARLAND_ROTATIONS = 3.6;
-export const LIGHT_COUNT = 170;
-export const SNOW_COUNT_DESKTOP = 120;
-export const SNOW_COUNT_MOBILE = 55;
-
-/** Tree base radius in world units (tree height = 1). */
-export const BASE_RADIUS = 0.34;
-
-export const TIMELINE = {
-  foliageStart: 0.4,
-  foliageEnd: 7,
-  decorStart: 5,
-  decorEnd: 8.8,
-  lightsStart: 7,
-  lightsEnd: 9.4,
-  giftsStart: 8.55,
-  giftsEnd: 9.4,
-  starStart: 9.1,
-  starEnd: 9.7,
-  done: 10,
+export const CONFIG = {
+  seed: 7,
+  foliage: { y0: 0.42, y1: 2.55, tiers: 24, density: 1, snowCoverage: 0.06 },
+  background: '#07130f',
+  font: 'Consolas, "Liberation Mono", "Courier New", monospace',
+  maxDpr: 2,
+  camera: {
+    distance: 5.8,
+    targetY: 1.36,
+    elevation: 0.12,
+    verticalSpan: 3.26,
+    horizontalSpan: 2.75,
+  },
+  rotation: { speed: 0.314159265, step: 0.078539816, max: 0.942477796 },
+  lighting: { ambient: 0.64, directional: 0.7, light: [-0.42, 0.72, 0.55] },
+  snow: { count: 430, seed: 179, width: 6.8, height: 4.5, depth: 4.6 },
+  timeline: {
+    foliageStart: 0.4,
+    foliageEnd: 7,
+    ornamentsStart: 5,
+    ornamentsEnd: 8.8,
+    lightsStart: 7,
+    complete: 10,
+    fade: 0.48,
+    frontier: 0.6,
+  },
+  palette: [
+    [55, 162, 102], // 0 pine
+    [102, 200, 146], // 1 tips
+    [131, 170, 151], // 2 silver-green
+    [123, 77, 44], // 3 trunk
+    [235, 43, 55], // 4 red
+    [225, 169, 66], // 5 gold
+    [234, 239, 222], // 6 snow/ivory
+    [134, 178, 210], // 7 icy snow
+    [233, 224, 207], // 8 warm ivory gift
+    [255, 218, 130], // 9 light
+    [110, 128, 142], // 10 ground
+    [202, 47, 64], // 11 red gift
+  ] as readonly (readonly number[])[],
+  qualities: {
+    low: { label: 'low', fontSize: 9, lineHeight: 8.6, sampleStride: 4, snowFraction: 0.6 },
+    medium: { label: 'medium', fontSize: 6, lineHeight: 5.5, sampleStride: 2, snowFraction: 0.8 },
+    high: { label: 'high', fontSize: 4.8, lineHeight: 4.5, sampleStride: 1, snowFraction: 1 },
+  },
 } as const;
 
-/** ASCII density ramp — dark/inner foliage through bright needle tips. */
-export const GLYPH_RAMP = '.,:;irsXA253hMHGS#9B&@';
-
-/** World-space object sizes (tree height = 1). Converted to pixels via projector. */
-export const SIZE = {
-  glyphMin: 0.016,
-  glyphMax: 0.03,
-  ornamentMin: 0.02,
-  ornamentMax: 0.042,
-  light: 0.008,
-  garland: 0.014,
-  star: 0.085,
-  trunkW: 0.06,
-  trunkH: 0.09,
-} as const;
-
-export const GREEN_SHADES = ['#122b1a', '#1c4429', '#2c613a', '#47845a', '#79b389'];
-export const SNOW_TIP = '#eef2f0';
-
-export const GARLAND_RED = '#a72e3d';
-export const GARLAND_GOLD = '#c7a15d';
-export const ORNAMENT_RED = '#c53c48';
-export const ORNAMENT_GOLD = '#d8b36a';
-export const LIGHT_COLOR = '255, 227, 163';
-export const STAR_COLOR = '#e0c78c';
-export const SNOW_RGB = '238, 242, 240';
-export const TRUNK_COLOR = '#71513b';
+export type Quality = keyof typeof CONFIG.qualities;
 
 export const GIFT_FINISHES: Record<GiftFinish, { body: string; dark: string; ribbon: string }> = {
   red: { body: '#a72e3d', dark: '#6e1c28', ribbon: '#c7a15d' },
   ivory: { body: '#e9e0cf', dark: '#b3a68f', ribbon: '#a72e3d' },
   green: { body: '#2c613a', dark: '#16351f', ribbon: '#c7a15d' },
 };
+
+export const TREE_SEED = CONFIG.seed;
+export const TIERS = CONFIG.foliage.tiers;
+export const SNOW_COUNT_DESKTOP = CONFIG.snow.count;
+export const SNOW_COUNT_MOBILE = Math.round(CONFIG.snow.count * 0.5);

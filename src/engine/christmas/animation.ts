@@ -1,23 +1,18 @@
-import { TIMELINE } from './config';
-import { easeOutCubic, progressRange } from './math';
+import { CONFIG } from './config';
+import { clamp, smoothstep } from './math';
 import type { TimelineState } from './types';
 
+/** Absolute-time timeline: jumping to ?t=14 matches playing from zero. */
 export function computeTimeline(time: number): TimelineState {
-  const foliage = easeOutCubic(
-    progressRange(time, TIMELINE.foliageStart, TIMELINE.foliageEnd)
-  );
-  const decor = easeOutCubic(progressRange(time, TIMELINE.decorStart, TIMELINE.decorEnd));
-  const lights = easeOutCubic(
-    progressRange(time, TIMELINE.lightsStart, TIMELINE.lightsEnd)
-  );
-  const gifts = easeOutCubic(progressRange(time, TIMELINE.giftsStart, TIMELINE.giftsEnd));
-  const star = easeOutCubic(progressRange(time, TIMELINE.starStart, TIMELINE.starEnd));
+  const t = CONFIG.timeline;
+  const growth = clamp((time - t.foliageStart) / (t.foliageEnd - t.foliageStart), 0, 1);
+  const foliage = smoothstep(growth);
   return {
     foliage,
-    decor,
-    lights,
-    gifts,
-    star,
-    assembled: time >= TIMELINE.done,
+    decor: foliage,
+    lights: foliage,
+    gifts: foliage,
+    star: foliage,
+    assembled: time >= t.complete,
   };
 }

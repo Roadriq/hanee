@@ -1,52 +1,55 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { Pause, Play, RotateCcw, Snowflake as SnowflakeIcon } from 'lucide-react';
-import { getTreeGeometry, initSnow } from '@/engine/christmas/geometry';
-import { renderScene } from '@/engine/christmas/renderer';
-import { computeTimeline } from '@/engine/christmas/animation';
-import {
-  SNOW_COUNT_DESKTOP,
-  SNOW_COUNT_MOBILE,
-  TIMELINE,
-} from '@/engine/christmas/config';
-import type { Quality, Snowflake } from '@/engine/christmas/types';
+import { AsciiRenderer, makeSnowState } from '@/engine/christmas/renderer';
+import { getGeometry } from '@/engine/christmas/geometry';
+import { CONFIG } from '@/engine/christmas/config';
+import type { Quality } from '@/engine/christmas/config';
 
 const TREE_LABEL =
-  'شجرة كريسمس مرسومة برمجيًا: نبات داكن، زينة حمراء وذهبية، أضواء دافئة، هدايا عند القاعدة، وثلج يتساقط بهدوء';
+  'شجرة كريسمس مرسومة برمجيًا بأحرف نصفية: نبات داكن بكثافة طبقات، زينة حمراء وذهبية، أضواء دافئة، شريط حلزوني، هدايا عند القاعدة، وثلج يتساقط بهدوء';
 
-/** Development-only deterministic preview: ?tree=t=3&paused=1&quality=high&snow=0 */
-function readDevParams() {
+interface DevParams {
+  time: number;
+  paused: boolean;
+  quality: Quality;
+  snow: boolean;
+}
+
+function readDevParams(): DevParams | null {
   if (typeof window === 'undefined') return null;
   const params = new URLSearchParams(window.location.search);
   if (!params.has('tree')) return null;
-  const t = parseFloat(params.get('tree') ?? '');
+  const raw = params.get('t');
+  const parsed = raw === null ? NaN : Number(raw);
+  const requested = params.get('quality');
   return {
-    time: Number.isFinite(t) ? t : TIMELINE.done,
-    paused: params.get('paused') !== '0',
-    quality: (params.get('quality') as Quality) || 'high',
+    time: Number.isFinite(parsed) ? clamp(parsed, 0, 86400) : CONFIG.timeline.complete,
+    paused: params.has('paused') ? params.get('paused') === '1' : true,
+    quality: requested === 'low' || requested === 'high' ? requested : 'medium',
     snow: params.get('snow') !== '0',
   };
+}
+
+function clamp(v: number, min: number, max: number) {
+  return v < min ? min : v > max ? max : v;
 }
 
 export default function ChristmasTreeScene() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
-  const rafRef = useRef<number | null>(null);
-  const timeRef = useRef(0);
-  const lastFrameRef = useRef(0);
-  const rotRef = useRef(0);
-  const snowRef = useRef<Snowflake[]>([]);
+  const rendererRef = useRef<AsciiRenderer | null>(null);
+  const clockRef = useRef({ time: 0, angle: 0, previous: null as number | null, paused: false });
 
   const [paused, setPaused] = useState(false);
   const [snowOn, setSnowOn] = useState(true);
-  const [running, setRunning] = useState(false);
+  const [reducedRunning, setReducedRunning] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
 
-  const reducedMotion =
-    typeof window !== 'undefined' &&
-    window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-
-  // reduced motion: start fully assembled, animation only on explicit play
   const dev = readDevParams();
-  const initialTime = dev ? dev.time : reducedMotion ? TIMELINE.done : 0;
+
+  useEffect(() => {
+    setReducedMotion(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false);
+  }, []);
 
   const pickQuality = useCallback((): Quality => {
     if (dev) return dev.quality;
@@ -61,125 +64,85 @@ export default function ChristmasTreeScene() {
     const canvas = canvasRef.current;
     const wrap = wrapRef.current;
     if (!canvas || !wrap) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
 
-    const geom = getTreeGeometry();
-    const isMobile = window.innerWidth < 640;
-    snowRef.current = initSnow(isMobile ? SNOW_COUNT_MOBILE : SNOW_COUNT_DESKTOP);
+    let renderer: AsciiRenderer;
+    try {
+      renderer = new AsciiRenderer(canvas, getGeometry());
+    } catch {
+      return;
+    }
+    rendererRef.current = renderer;
+    renderer.setSnow(makeSnowState());
+    renderer.resize(wrap.getBoundingClientRect().width, wrap.getBoundingClientRect().height, pickQuality());
 
-    const quality = pickQuality();
-    const devMode = dev !== null;
-
-    let W = 0;
-    let H = 0;
-
-    const resize = () => {
-      const rect = wrap.getBoundingClientRect();
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = rect.width;
-      H = rect.height;
-      canvas.width = Math.round(W * dpr);
-      canvas.height = Math.round(H * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    clockRef.current = {
+      time: dev ? dev.time : reducedMotion ? CONFIG.timeline.complete : 0,
+      angle: 0,
+      previous: null,
+      paused: dev ? dev.paused : reducedMotion,
     };
-    resize();
 
-    const ro = new ResizeObserver(resize);
+    const ro = new ResizeObserver(() => {
+      const rect = wrap.getBoundingClientRect();
+      renderer.resize(rect.width, rect.height, pickQuality());
+    });
     ro.observe(wrap);
 
-    const loopState = {
-      time: initialTime,
-      running: true,
-      last: performance.now(),
-      rot: 0,
-    };
+    let running = true;
+    let raf = 0;
 
     const frame = (now: number) => {
-      if (!loopState.running) return;
-      rafRef.current = requestAnimationFrame(frame);
+      if (!running) return;
+      raf = requestAnimationFrame(frame);
+      const clock = clockRef.current;
       if (document.hidden) {
-        loopState.last = now;
+        clock.previous = null;
         return;
       }
-      const dt = Math.min((now - loopState.last) / 1000, 0.1);
-      loopState.last = now;
+      const dt = clock.previous === null ? 0 : clamp((now - clock.previous) / 1000, 0, 0.05);
+      clock.previous = now;
 
-      const animating = devMode
-        ? !dev!.paused
+      const animating = dev
+        ? !dev.paused
         : reducedMotion
-          ? runningRef.current
+          ? reducedRunningRef.current
           : !pausedRef.current;
 
       if (animating) {
-        loopState.time += dt;
-        if (loopState.time > TIMELINE.done + 3600)
-          loopState.time = TIMELINE.done; // avoid runaway clock
-        loopState.rot += dt * 0.12;
-        timeRef.current = loopState.time;
-        rotRef.current = loopState.rot;
+        clock.time += dt;
+        clock.angle += dt * CONFIG.rotation.speed;
       }
 
-      const timeline = computeTimeline(Math.min(loopState.time, TIMELINE.done));
-      renderScene(
-        ctx,
-        geom,
-        {
-          time: loopState.time,
-          timeline,
-          rotation: loopState.rot,
-          quality,
-          snow: snowRef.current,
-          snowOn: devMode ? dev!.snow : snowOnRef.current,
-          paused: !animating,
-        },
-        W,
-        H,
-        dt
-      );
+      renderer.render(clock.time, clock.angle, dev ? dev.snow : snowOnRef.current);
     };
 
-    const pausedRef = { current: paused };
-    const snowOnRef = { current: snowOn };
-    const runningRef = { current: running };
-
-    lastFrameRef.current = performance.now();
-    rafRef.current = requestAnimationFrame(frame);
+    raf = requestAnimationFrame(frame);
 
     const onVisibility = () => {
-      if (!document.hidden) loopState.last = performance.now();
+      if (!document.hidden) clockRef.current.previous = null;
     };
     document.addEventListener('visibilitychange', onVisibility);
 
     return () => {
-      loopState.running = false;
-      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      running = false;
+      cancelAnimationFrame(raf);
       ro.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pickQuality, reducedMotion, initialTime]);
+  }, [pickQuality, reducedMotion, dev]);
 
-  // keep render loop's pause/snow/running state readable without re-mounting
   const pausedRef = useRef(paused);
   const snowOnRef = useRef(snowOn);
-  const runningRef = useRef(running);
-  useEffect(() => {
-    pausedRef.current = paused;
-  }, [paused]);
-  useEffect(() => {
-    snowOnRef.current = snowOn;
-  }, [snowOn]);
-  useEffect(() => {
-    runningRef.current = running;
-  }, [running]);
+  const reducedRunningRef = useRef(reducedRunning);
+  useEffect(() => { pausedRef.current = paused; }, [paused]);
+  useEffect(() => { snowOnRef.current = snowOn; }, [snowOn]);
+  useEffect(() => { reducedRunningRef.current = reducedRunning; }, [reducedRunning]);
 
   const restart = () => {
-    timeRef.current = 0;
-    rotRef.current = 0;
+    clockRef.current.time = 0;
+    clockRef.current.angle = 0;
+    clockRef.current.previous = null;
     setPaused(false);
-    // force loop clock reset via remount of time state
-    lastFrameRef.current = performance.now();
   };
 
   const btn =
@@ -193,7 +156,7 @@ export default function ChristmasTreeScene() {
 
       {dev && (
         <div className="absolute top-2 start-2 text-[10px] font-mono text-[var(--gold-soft)] pointer-events-none">
-          dev t={dev.time} paused={String(dev.paused)} q={dev.quality} snow={String(dev.snow)}
+          dev t={dev.time.toFixed(1)} paused={String(dev.paused)} q={dev.quality} snow={String(dev.snow)}
         </div>
       )}
 
@@ -201,17 +164,13 @@ export default function ChristmasTreeScene() {
         {reducedMotion ? (
           <>
             <button
-              onClick={() => setRunning((r) => !r)}
-              aria-pressed={running}
-              aria-label={running ? 'إيقاف الحركة' : 'تشغيل الحركة'}
+              onClick={() => setReducedRunning((r) => !r)}
+              aria-pressed={reducedRunning}
+              aria-label={reducedRunning ? 'إيقاف الحركة' : 'تشغيل الحركة'}
               className={btn}
             >
-              {running ? (
-                <Pause className="inline w-4 h-4 me-1" />
-              ) : (
-                <Play className="inline w-4 h-4 me-1" />
-              )}
-              {running ? 'إيقاف' : 'تشغيل الحركة'}
+              {reducedRunning ? <Pause className="inline w-4 h-4 me-1" /> : <Play className="inline w-4 h-4 me-1" />}
+              {reducedRunning ? 'إيقاف' : 'تشغيل الحركة'}
             </button>
             <button onClick={restart} aria-label="إعادة تشكيل الشجرة" className={btn}>
               <RotateCcw className="inline w-4 h-4 me-1" />
@@ -226,11 +185,7 @@ export default function ChristmasTreeScene() {
               aria-label={paused ? 'استئناف الحركة' : 'إيقاف الحركة مؤقتًا'}
               className={btn}
             >
-              {paused ? (
-                <Play className="inline w-4 h-4 me-1" />
-              ) : (
-                <Pause className="inline w-4 h-4 me-1" />
-              )}
+              {paused ? <Play className="inline w-4 h-4 me-1" /> : <Pause className="inline w-4 h-4 me-1" />}
               {paused ? 'استئناف' : 'إيقاف مؤقت'}
             </button>
             <button onClick={restart} aria-label="إعادة تشكيل الشجرة" className={btn}>

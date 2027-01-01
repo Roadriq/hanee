@@ -1,456 +1,295 @@
-import {
-  GARLAND_GOLD,
-  GARLAND_RED,
-  GLYPH_RAMP,
-  GREEN_SHADES,
-  GIFT_FINISHES,
-  LIGHT_COLOR,
-  ORNAMENT_GOLD,
-  ORNAMENT_RED,
-  SIZE,
-  SNOW_RGB,
-  SNOW_TIP,
-  STAR_COLOR,
-  TRUNK_COLOR,
-} from './config';
-import { clamp, makeProjector, TAU } from './math';
-import type { Projector } from './math';
-import type { RenderOptions, Snowflake, TreeGeometry } from './types';
+import { CONFIG, type Quality } from './config';
+import { clamp, smoothstep, mod, TAU } from './math';
+import { random } from './random';
+import { Kind, STRIDE, type Geometry, type RenderOptions, type SnowState } from './types';
 
-type Ctx = CanvasRenderingContext2D;
+const GLYPHS = ' .,:;irsXA253hMHGS#9B&@*+-|/\\';
+const SHADES = 32;
 
-/* ---------- glyph atlas ---------- */
+export class AsciiRenderer {
+  private context: CanvasRenderingContext2D;
+  private width = 0;
+  private height = 0;
+  private dpr = 1;
+  private columns = 0;
+  private rows = 0;
+  private cellWidth = 1;
+  private cellHeight = 1;
+  private sourceWidth = 1;
+  private sourceHeight = 1;
+  private focal = 1;
+  private atlas = document.createElement('canvas');
+  private depth = new Float32Array(0);
+  private colors = new Uint16Array(0);
+  private glyphs = new Uint8Array(0);
+  private materials = new Uint8Array(0);
 
-let atlas: HTMLCanvasElement | null = null;
-let atlasGlyphs: string[] = [];
-const GLYPH_PX = 24;
+  quality: Quality = 'medium';
+  cells = 0;
 
-function buildAtlas(color: string): HTMLCanvasElement {
-  const c = document.createElement('canvas');
-  c.width = GLYPH_PX * GLYPH_RAMP.length;
-  c.height = GLYPH_PX;
-  const g = c.getContext('2d')!;
-  g.font = `${GLYPH_PX}px monospace`;
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  g.fillStyle = color;
-  for (let i = 0; i < GLYPH_RAMP.length; i++) {
-    g.fillText(GLYPH_RAMP[i], i * GLYPH_PX + GLYPH_PX / 2, GLYPH_PX / 2);
+  constructor(private canvas: HTMLCanvasElement, private geometry: Geometry) {
+    const context = canvas.getContext('2d', { alpha: false });
+    if (!context) throw new Error('Canvas 2D unavailable');
+    this.context = context;
   }
-  atlasGlyphs = [...GLYPH_RAMP];
-  return c;
-}
 
-function getAtlas(color: string): HTMLCanvasElement {
-  if (!atlas || atlasGlyphs.join('') !== GLYPH_RAMP) atlas = buildAtlas(color);
-  return atlas;
-}
+  resize(width: number, height: number, quality = this.quality) {
+    const dpr = Math.min(window.devicePixelRatio || 1, CONFIG.maxDpr);
+    if (this.width === width && this.height === height && this.quality === quality && this.dpr === dpr)
+      return;
+    this.width = Math.max(1, width);
+    this.height = Math.max(1, height);
+    this.quality = quality;
+    this.dpr = dpr;
+    this.canvas.width = Math.round(this.width * dpr);
+    this.canvas.height = Math.round(this.height * dpr);
+    this.context.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.context.imageSmoothingEnabled = false;
 
-/* ---------- helpers ---------- */
-
-function shadeHex(hex: string, amt: number): string {
-  const n = parseInt(hex.slice(1), 16);
-  let r = (n >> 16) & 255;
-  let g = (n >> 8) & 255;
-  let b = n & 255;
-  const mix = (c: number) =>
-    amt < 0 ? Math.round(c * (1 + amt)) : Math.round(c + (255 - c) * amt);
-  r = mix(r);
-  g = mix(g);
-  b = mix(b);
-  return `rgb(${r},${g},${b})`;
-}
-
-/* ---------- scene pieces ---------- */
-
-function drawBackground(ctx: Ctx, W: number, H: number) {
-  const bg = ctx.createRadialGradient(
-    W / 2,
-    H * 0.45,
-    0,
-    W / 2,
-    H * 0.45,
-    Math.max(W, H) * 0.75
-  );
-  bg.addColorStop(0, 'rgba(28,68,41,0.5)');
-  bg.addColorStop(0.55, 'rgba(12,30,23,0.35)');
-  bg.addColorStop(1, 'rgba(7,19,15,0.85)');
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, W, H);
-}
-
-function drawGround(ctx: Ctx, proj: Projector, unit: number) {
-  // elliptical snow ground under the tree
-  const cx = proj(0, 0, 0);
-  const rFront = proj(0.5, 0, 0);
-  const rx = Math.abs(rFront.sx - cx.sx);
-  const grad = ctx.createRadialGradient(cx.sx, cx.sy, 0, cx.sx, cx.sy, rx * 1.6);
-  grad.addColorStop(0, `rgba(${SNOW_RGB},0.2)`);
-  grad.addColorStop(0.6, `rgba(${SNOW_RGB},0.07)`);
-  grad.addColorStop(1, `rgba(${SNOW_RGB},0)`);
-  ctx.fillStyle = grad;
-  ctx.beginPath();
-  ctx.ellipse(cx.sx, cx.sy, rx * 1.6, rx * 0.4, 0, 0, TAU);
-  ctx.fill();
-  void unit;
-}
-
-function drawTrunk(ctx: Ctx, proj: Projector) {
-  const a = proj(-SIZE.trunkW / 2, 0, 0);
-  const b = proj(SIZE.trunkW / 2, SIZE.trunkH, 0);
-  ctx.fillStyle = TRUNK_COLOR;
-  ctx.fillRect(b.sx, b.sy, a.sx - b.sx, a.sy - b.sy);
-  ctx.fillStyle = 'rgba(0,0,0,0.28)';
-  ctx.fillRect(a.sx - (a.sx - b.sx) * 0.35, b.sy, (a.sx - b.sx) * 0.35, a.sy - b.sy);
-}
-
-function drawFoliage(
-  ctx: Ctx,
-  geom: TreeGeometry,
-  proj: Projector,
-  grow: number,
-  unit: number,
-  quality: 'low' | 'medium' | 'high'
-) {
-  const atlasC = getAtlas(GREEN_SHADES[2]);
-  const glyphW = GLYPH_PX;
-  const visibleTiers = grow * geom.tiers;
-  const step = quality === 'low' ? 2 : 1;
-
-  ctx.save();
-  for (let i = 0; i < geom.foliage.length; i += step) {
-    const f = geom.foliage[i];
-    if (f.tier >= visibleTiers) continue;
-    const tierGrow = clamp(visibleTiers - f.tier, 0, 1);
-    const p = proj(f.x, f.y, f.z);
-    if (p.scale <= 0) continue;
-
-    const worldSize = SIZE.glyphMax - (SIZE.glyphMax - SIZE.glyphMin) * f.along;
-    const px = worldSize * p.scale * unit;
-    if (px < 1.2) continue;
-
-    ctx.globalAlpha = 0.28 + 0.5 * tierGrow * (0.6 + 0.4 * f.along);
-    const gx = atlasGlyphs.indexOf(f.glyph) * glyphW;
-    if (gx < 0) continue;
-    ctx.drawImage(
-      atlasC,
-      gx,
-      0,
-      glyphW,
-      GLYPH_PX,
-      p.sx - px / 2,
-      p.sy - px / 2,
-      px,
-      px
+    const q = CONFIG.qualities[quality];
+    const responsive = clamp(width / 600, 0.76, 1);
+    const fontSize = q.fontSize * responsive;
+    this.context.font = `bold ${fontSize}px ${CONFIG.font}`;
+    const metrics = this.context.measureText('M');
+    this.cellWidth = Math.max(2, metrics.width);
+    this.cellHeight = Math.max(
+      q.lineHeight * responsive,
+      metrics.actualBoundingBoxAscent + metrics.actualBoundingBoxDescent + 0.3
     );
+    this.columns = Math.ceil(this.width / this.cellWidth);
+    this.rows = Math.ceil(this.height / this.cellHeight);
+
+    const size = this.columns * this.rows;
+    this.depth = new Float32Array(size);
+    this.colors = new Uint16Array(size);
+    this.glyphs = new Uint8Array(size);
+    this.materials = new Uint8Array(size);
+
+    this.focal =
+      Math.min(this.width / CONFIG.camera.horizontalSpan, this.height / CONFIG.camera.verticalSpan) *
+      CONFIG.camera.distance;
+    this.buildAtlas(fontSize);
   }
-  ctx.restore();
-}
 
-function drawGarland(
-  ctx: Ctx,
-  geom: TreeGeometry,
-  proj: Projector,
-  appear: number,
-  unit: number
-) {
-  if (appear <= 0.01) return;
-  const n = Math.floor(geom.garland.length * appear);
-  if (n < 2) return;
+  private buildAtlas(fontSize: number) {
+    this.sourceWidth = Math.ceil(this.cellWidth * this.dpr);
+    this.sourceHeight = Math.ceil(this.cellHeight * this.dpr);
+    this.atlas.width = this.sourceWidth * GLYPHS.length;
+    this.atlas.height = this.sourceHeight * CONFIG.palette.length * SHADES;
+    const ctx = this.atlas.getContext('2d')!;
+    ctx.font = `bold ${fontSize * this.dpr}px ${CONFIG.font}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (let color = 0; color < CONFIG.palette.length; color++) {
+      for (let shade = 0; shade < SHADES; shade++) {
+        const intensity = (shade / (SHADES - 1)) * 1.5;
+        const base = CONFIG.palette[color];
+        ctx.fillStyle = `rgb(${Math.min(255, base[0] * intensity)} ${Math.min(255, base[1] * intensity)} ${Math.min(255, base[2] * intensity)})`;
+        const y = (color * SHADES + shade) * this.sourceHeight;
+        for (let g = 1; g < GLYPHS.length; g++) {
+          ctx.fillText(GLYPHS[g], g * this.sourceWidth + this.sourceWidth / 2, y + this.sourceHeight / 2);
+        }
+      }
+    }
+  }
 
-  ctx.save();
-  ctx.lineCap = 'round';
-  // pass 1: red ribbon, pass 2: gold accents
-  for (const pass of [0, 1]) {
-    ctx.strokeStyle = pass === 0 ? GARLAND_RED : GARLAND_GOLD;
-    ctx.globalAlpha = pass === 0 ? 0.95 : 0.8;
-    ctx.beginPath();
-    let started = false;
-    for (let i = 0; i < n; i++) {
-      const g = geom.garland[i];
-      if ((pass === 1 && !g.gold) || (pass === 0 && g.gold)) {
-        started = false;
-        continue;
-      }
-      const p = proj(g.x, g.y, g.z);
-      if (p.scale <= 0) {
-        started = false;
-        continue;
-      }
-      const width = Math.max(1, SIZE.garland * p.scale * unit);
-      ctx.lineWidth = width;
-      if (!started) {
-        ctx.moveTo(p.sx, p.sy);
-        started = true;
+  render(time: number, angle: number, snowEnabled: boolean) {
+    const { width, height, columns, rows, cellWidth, cellHeight, focal } = this;
+    if (!width || !height) return;
+    this.depth.fill(Infinity);
+    this.glyphs.fill(0);
+    this.materials.fill(255);
+
+    const data = this.geometry.data;
+    const selected = this.geometry.indices[this.quality];
+    this.cells = selected.length;
+
+    const c = Math.cos(angle), s = Math.sin(angle);
+    const cp = Math.cos(CONFIG.camera.elevation), sp = Math.sin(CONFIG.camera.elevation);
+    const { distance, targetY } = CONFIG.camera;
+    const light = CONFIG.lighting.light;
+
+    for (let p = 0; p < selected.length; p++) {
+      const i = selected[p];
+      const age = time - data[i + 8];
+      if (age <= 0) continue;
+      const fade = age < CONFIG.timeline.fade ? smoothstep(age / CONFIG.timeline.fade) : 1;
+      if (fade < 0.025) continue;
+
+      const kind = data[i + 7];
+      const worldFixed = kind === Kind.GROUND || kind === Kind.STAR;
+      const x = worldFixed ? data[i] : data[i] * c + data[i + 2] * s;
+      const z = worldFixed ? data[i + 2] : -data[i] * s + data[i + 2] * c;
+      const y = data[i + 1] - targetY;
+      const depth = distance - z * cp + y * sp;
+      if (depth < 0.2) continue;
+
+      const px = width / 2 + (x * focal) / depth;
+      const py = height / 2 - ((y * cp + z * sp) * focal) / depth;
+      const col = Math.floor(px / cellWidth), row = Math.floor(py / cellHeight);
+      if (col < 0 || col >= columns || row < 0 || row >= rows) continue;
+
+      const cell = row * columns + col;
+      if (depth >= this.depth[cell]) continue;
+
+      const nx = worldFixed ? data[i + 3] : data[i + 3] * c + data[i + 5] * s;
+      const ny = data[i + 4];
+      const nz = worldFixed ? data[i + 5] : -data[i + 3] * s + data[i + 5] * c;
+      const diffuse = Math.max(0, nx * light[0] + ny * light[1] + nz * light[2]);
+      let brightness = (CONFIG.lighting.ambient + CONFIG.lighting.directional * diffuse) * data[i + 11];
+      let color = data[i + 6];
+      let glyph = 0;
+
+      if (kind === Kind.LIGHT || kind === Kind.STAR) {
+        brightness =
+          (kind === Kind.STAR
+            ? 1.22 + 0.12 * Math.sin(time * 1.4)
+            : 0.92 + 0.26 * Math.sin(time * 1.7 + data[i + 9])) * data[i + 11];
+        glyph = kind === Kind.LIGHT ? 22 : 12 + Math.floor(diffuse * 7);
       } else {
-        ctx.lineTo(p.sx, p.sy);
+        const specular =
+          data[i + 10] > 0
+            ? Math.pow(Math.max(0, -0.23 * nx + 0.39 * ny + 0.891 * nz), 32) * data[i + 10]
+            : 0;
+        brightness += specular * 0.7;
+        if (
+          (kind === Kind.NEEDLE || kind === Kind.TRUNK) &&
+          age < CONFIG.timeline.frontier &&
+          time < CONFIG.timeline.foliageEnd + CONFIG.timeline.frontier
+        ) {
+          color = 6;
+          brightness = 0.9 + 0.4 * (1 - age / CONFIG.timeline.frontier);
+        }
+        if (kind === Kind.GROUND) {
+          brightness *= 1.1;
+          glyph = data[i + 9] > 3.7 ? 2 : 1;
+        } else if (kind === Kind.SNOWCAP) {
+          glyph = 2 + Math.floor(data[i + 9] * 0.6);
+        } else if (kind === Kind.GARLAND || kind === Kind.RIBBON) {
+          glyph = 9 + Math.floor(data[i + 9] * 1.3);
+        } else if (kind === Kind.NEEDLE) {
+          glyph = 2 + Math.floor(clamp(brightness * 0.65 + data[i + 9] * 0.035) * 15);
+        } else {
+          glyph = 7 + Math.floor(clamp(brightness) * 12);
+        }
+      }
+
+      brightness *= fade * clamp(1.1 - (depth - 4.5) * 0.065, 0.65, 1.1);
+      const shade = Math.max(1, Math.min(SHADES - 1, Math.round((brightness / 1.5) * (SHADES - 1))));
+
+      this.depth[cell] = depth;
+      this.colors[cell] = color * SHADES + shade;
+      this.glyphs[cell] = glyph;
+      this.materials[cell] = kind;
+    }
+
+    if (snowEnabled) {
+      const snow = this.snowRender(time);
+      void snow;
+    }
+
+    // Emissive halo pass: only visible light/star cells bleed ASCII glow.
+    for (let row = 1; row < rows - 1; row++) {
+      for (let col = 1; col < columns - 1; col++) {
+        const cell = row * columns + col;
+        const material = this.materials[cell];
+        if (material !== Kind.LIGHT && material !== Kind.STAR) continue;
+        if (this.colors[cell] % SHADES < 12) continue;
+        for (let dy = -1; dy <= 1; dy++) {
+          for (let dx = -1; dx <= 1; dx++) {
+            if (!dx && !dy) continue;
+            const neighbor = cell + dy * columns + dx;
+            if (this.depth[neighbor] <= this.depth[cell] + 0.035) continue;
+            if (this.glyphs[neighbor] && this.materials[neighbor] !== Kind.GROUND && this.materials[neighbor] !== 12)
+              continue;
+            this.glyphs[neighbor] = Math.abs(dx) + Math.abs(dy) === 1 ? 2 : 1;
+            this.colors[neighbor] = 9 * SHADES + (material === Kind.STAR ? 7 : 4);
+            this.depth[neighbor] = this.depth[cell] + 0.04;
+            this.materials[neighbor] = 12;
+          }
+        }
       }
     }
-    ctx.stroke();
-  }
-  ctx.restore();
-}
 
-function drawOrnaments(
-  ctx: Ctx,
-  geom: TreeGeometry,
-  proj: Projector,
-  appear: number,
-  unit: number
-) {
-  if (appear <= 0.01) return;
-  ctx.save();
-  for (let i = 0; i < geom.ornaments.length; i++) {
-    if (i / geom.ornaments.length >= appear) break;
-    const o = geom.ornaments[i];
-    const p = proj(o.x, o.y, o.z);
-    if (p.scale <= 0) continue;
-    const r = o.size * p.scale * unit * 0.5;
-    if (r < 1.5) continue;
-    const base = o.red ? ORNAMENT_RED : ORNAMENT_GOLD;
-    const grad = ctx.createRadialGradient(
-      p.sx - r * 0.35,
-      p.sy - r * 0.35,
-      r * 0.12,
-      p.sx,
-      p.sy,
-      r
-    );
-    grad.addColorStop(0, shadeHex(base, 0.4));
-    grad.addColorStop(0.65, base);
-    grad.addColorStop(1, shadeHex(base, -0.4));
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = grad;
-    ctx.beginPath();
-    ctx.arc(p.sx, p.sy, r, 0, TAU);
-    ctx.fill();
-    ctx.globalAlpha = 0.75;
-    ctx.fillStyle = 'rgba(255,255,255,0.6)';
-    ctx.beginPath();
-    ctx.arc(p.sx - r * 0.32, p.sy - r * 0.36, r * 0.2, 0, TAU);
-    ctx.fill();
-  }
-  ctx.restore();
-}
+    const ctx = this.context;
+    ctx.fillStyle = CONFIG.background;
+    ctx.fillRect(0, 0, width, height);
 
-function drawLights(
-  ctx: Ctx,
-  geom: TreeGeometry,
-  proj: Projector,
-  appear: number,
-  unit: number,
-  time: number
-) {
-  if (appear <= 0.01) return;
-  ctx.save();
-  for (let i = 0; i < geom.lights.length; i++) {
-    if (i / geom.lights.length >= appear) break;
-    const l = geom.lights[i];
-    const p = proj(l.x, l.y, l.z);
-    if (p.scale <= 0) continue;
-    const tw = 0.55 + 0.45 * Math.sin(time * 2.4 + l.phase);
-    const r = SIZE.light * p.scale * unit * (0.8 + 0.25 * tw);
-    if (r < 0.7) continue;
-    ctx.globalAlpha = (0.55 + 0.45 * tw) * appear;
-    ctx.fillStyle = `rgba(${LIGHT_COLOR},0.95)`;
-    ctx.beginPath();
-    ctx.arc(p.sx, p.sy, r, 0, TAU);
-    ctx.fill();
-    if (r > 1.4) {
-      ctx.globalAlpha = tw * appear * 0.22;
-      ctx.beginPath();
-      ctx.arc(p.sx, p.sy, r * 2.4, 0, TAU);
-      ctx.fill();
-    }
-  }
-  ctx.restore();
-}
-
-function drawStar(ctx: Ctx, proj: Projector, appear: number, unit: number, time: number) {
-  if (appear <= 0.01) return;
-  const p = proj(0, 1.1, 0);
-  const r = SIZE.star * p.scale * unit * 0.5;
-  if (r < 3) return;
-  const breathe = 0.85 + 0.15 * Math.sin(time * 1.7);
-  ctx.save();
-  ctx.globalAlpha = appear;
-  ctx.translate(p.sx, p.sy);
-
-  const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 3);
-  glow.addColorStop(0, `rgba(224,199,140,${0.45 * breathe * appear})`);
-  glow.addColorStop(1, 'rgba(224,199,140,0)');
-  ctx.fillStyle = glow;
-  ctx.beginPath();
-  ctx.arc(0, 0, r * 3, 0, TAU);
-  ctx.fill();
-
-  ctx.fillStyle = STAR_COLOR;
-  ctx.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const ang = -Math.PI / 2 + (i * Math.PI) / 5;
-    const rad = i % 2 === 0 ? r : r * 0.42;
-    const px = Math.cos(ang) * rad;
-    const py = Math.sin(ang) * rad;
-    if (i === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
-  }
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-}
-
-function drawGift(
-  ctx: Ctx,
-  gift: TreeGeometry['gifts'][number],
-  proj: Projector,
-  unit: number,
-  appear: number,
-  frontAfter: Projector | null
-) {
-  void frontAfter;
-  if (appear <= 0.01) return;
-  const pop = Math.min(1, appear * 1.4);
-
-  // front bottom corners and top define the visible face
-  const pBaseL = proj(gift.x - gift.w / 2, 0, gift.z + gift.d / 2);
-  const pBaseR = proj(gift.x + gift.w / 2, 0, gift.z + gift.d / 2);
-  const pTopL = proj(gift.x - gift.w / 2, gift.h, gift.z + gift.d / 2);
-  const w = pBaseR.sx - pBaseL.sx;
-  const h = pBaseL.sy - pTopL.sy;
-  if (w < 2 || h < 2) return;
-  const finish = GIFT_FINISHES[gift.finish];
-
-  ctx.save();
-  ctx.globalAlpha = pop;
-  ctx.translate(0, (1 - pop) * 5);
-
-  const grad = ctx.createLinearGradient(pBaseL.sx, pTopL.sy, pBaseR.sx, pBaseL.sy);
-  grad.addColorStop(0, finish.body);
-  grad.addColorStop(1, finish.dark);
-  ctx.fillStyle = grad;
-  ctx.beginPath();
-  ctx.roundRect(pBaseL.sx, pTopL.sy, w, h, Math.min(w, h) * 0.1);
-  ctx.fill();
-
-  // lid
-  const lidH = Math.max(2.5, h * 0.16);
-  ctx.fillStyle = shadeHex(finish.body, 0.18);
-  ctx.fillRect(pBaseL.sx - w * 0.03, pTopL.sy, w * 1.06, lidH);
-
-  // crossed ribbon
-  ctx.fillStyle = finish.ribbon;
-  const rw = Math.max(2, w * 0.13);
-  ctx.fillRect(pBaseL.sx + w / 2 - rw / 2, pTopL.sy + lidH, rw, h - lidH);
-  ctx.fillRect(pBaseL.sx, pTopL.sy + lidH + (h - lidH) * 0.38, w, Math.max(2, h * 0.1));
-
-  // bow loops
-  const bowY = pTopL.sy + lidH + (h - lidH) * 0.38 + Math.max(2, h * 0.1) / 2;
-  const bowR = Math.max(2.5, rw * 1.5);
-  ctx.beginPath();
-  ctx.arc(pBaseL.sx + w / 2 - bowR * 0.8, bowY, bowR, 0, TAU);
-  ctx.arc(pBaseL.sx + w / 2 + bowR * 0.8, bowY, bowR, 0, TAU);
-  ctx.globalAlpha = pop * 0.9;
-  ctx.fill();
-  ctx.restore();
-}
-
-function drawSnow(
-  ctx: Ctx,
-  snow: Snowflake[],
-  W: number,
-  H: number,
-  dt: number,
-  time: number,
-  update: boolean
-) {
-  ctx.save();
-  ctx.fillStyle = `rgba(${SNOW_RGB},0.8)`;
-  for (let i = 0; i < snow.length; i++) {
-    const s = snow[i];
-    if (update) {
-      s.y += s.speed * dt;
-      s.x += s.drift * dt + Math.sin(time * 0.8 + s.phase) * 0.0006;
-      if (s.y > 1.1) {
-        s.y = -0.1;
-        s.x = Math.random() * 2 - 1;
+    let occupied = 0;
+    for (let row = 0; row < rows; row++) {
+      for (let col = 0; col < columns; col++) {
+        const cell = row * columns + col;
+        const glyph = this.glyphs[cell];
+        if (!glyph) continue;
+        occupied++;
+        ctx.drawImage(
+          this.atlas,
+          glyph * this.sourceWidth,
+          this.colors[cell] * this.sourceHeight,
+          this.sourceWidth,
+          this.sourceHeight,
+          col * cellWidth,
+          row * cellHeight,
+          cellWidth,
+          cellHeight
+        );
       }
     }
-    const sx = ((s.x + 1) / 2) * W;
-    const sy = ((s.y + 0.1) / 1.2) * H;
-    const depth = s.z > 0.3 ? 1.7 : s.z > -0.3 ? 1.2 : 0.8;
-    ctx.globalAlpha = 0.3 + 0.25 * depth;
-    ctx.beginPath();
-    ctx.arc(sx, sy, depth, 0, TAU);
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
-function drawSnowCaps(
-  ctx: Ctx,
-  geom: TreeGeometry,
-  proj: Projector,
-  grow: number,
-  unit: number
-) {
-  if (grow < 1) return;
-  ctx.save();
-  for (let i = 0; i < geom.foliage.length; i += 9) {
-    const f = geom.foliage[i];
-    if (f.along < 0.82) continue;
-    const p = proj(f.x, f.y + 0.004, f.z);
-    if (p.scale <= 0) continue;
-    const px = SIZE.glyphMin * p.scale * unit;
-    if (px < 1) continue;
-    ctx.globalAlpha = 0.55;
-    ctx.fillStyle = SNOW_TIP;
-    ctx.beginPath();
-    ctx.arc(p.sx, p.sy, px * 0.55, 0, TAU);
-    ctx.fill();
-  }
-  ctx.restore();
-}
-
-/* ---------- main entry ---------- */
-
-export function renderScene(
-  ctx: Ctx,
-  geom: TreeGeometry,
-  opts: RenderOptions,
-  W: number,
-  H: number,
-  dt: number
-) {
-  const { time, timeline, rotation, quality, snow, snowOn } = opts;
-  ctx.clearRect(0, 0, W, H);
-  drawBackground(ctx, W, H);
-
-  // Composition: tree occupies ~78% of height, centered slightly below middle
-  const unit = H * 0.78;
-  const cx = W / 2;
-  const cy = H * 0.5 + H * 0.1; // ground sits below center
-  const focal = 1.55;
-  const camDist = 2.4;
-  const proj = makeProjector(cx, cy, focal, camDist, unit, rotation);
-
-  drawGround(ctx, proj, unit);
-
-  // back-to-front: gifts sorted by depth, drawn after ground, tree in front
-  const sortedGifts = [...geom.gifts].sort((a, b) => b.z - a.z);
-  for (const g of sortedGifts) {
-    drawGift(ctx, g, proj, unit, timeline.gifts, null);
+    this.cells = occupied;
   }
 
-  drawTrunk(ctx, proj);
-  drawFoliage(ctx, geom, proj, timeline.foliage, unit, quality);
-  drawSnowCaps(ctx, geom, proj, timeline.foliage, unit);
-  drawGarland(ctx, geom, proj, timeline.decor, unit);
-  drawOrnaments(ctx, geom, proj, timeline.decor, unit);
-  drawLights(ctx, geom, proj, timeline.lights, unit, time);
-  drawStar(ctx, proj, timeline.star, unit, time);
+  private snowState: SnowState | null = null;
+  setSnow(state: SnowState) {
+    this.snowState = state;
+  }
 
-  if (snowOn) {
-    const update = !opts.paused;
-    drawSnow(ctx, snow, W, H, dt, time, update);
+  private snowRender(time: number): number {
+    const state = this.snowState;
+    if (!state) return 0;
+    const count = Math.floor(CONFIG.snow.count * CONFIG.qualities[this.quality].snowFraction);
+    const { width, height, cellWidth, cellHeight, focal } = this;
+    const { distance, targetY, elevation } = CONFIG.camera;
+    const cp = Math.cos(elevation), sp = Math.sin(elevation);
+    let drawn = 0;
+
+    for (let p = 0; p < count; p++) {
+      const i = p * 7;
+      const parts = state.particles;
+      const sx = parts[i] + Math.sin(time * 0.38 + parts[i + 4]) * 0.09 + Math.sin(time * 0.13 + parts[i + 4]) * 0.13;
+      const sy = mod(parts[i + 1] - time * parts[i + 3], CONFIG.snow.height) - 0.2;
+      const sz = parts[i + 2];
+      const y = sy - targetY;
+      const depth = distance - sz * cp + y * sp;
+      if (depth < 0.2) continue;
+      const px = width / 2 + (sx * focal) / depth;
+      const py = height / 2 - ((y * cp + sz * sp) * focal) / depth;
+      const col = Math.floor(px / cellWidth), row = Math.floor(py / cellHeight);
+      if (col < 0 || col >= this.columns || row < 0 || row >= this.rows) continue;
+      const cell = row * this.columns + col;
+      if (depth >= this.depth[cell]) continue;
+      this.depth[cell] = depth;
+      this.colors[cell] = 7 * SHADES + Math.round(parts[i + 5] * (sz > 0 ? 1 : 0.55) * 20);
+      this.glyphs[cell] = sz > 0.9 && parts[i + 6] > 0.75 ? 22 : sz > 0 ? 3 : 1;
+      this.materials[cell] = 12;
+      drawn++;
+    }
+    return drawn;
   }
 }
+
+export function makeSnowState(): SnowState {
+  const rng = random(CONFIG.snow.seed);
+  const particles = new Float32Array(CONFIG.snow.count * 7);
+  for (let i = 0; i < particles.length; i += 7) {
+    particles[i] = (rng() - 0.5) * CONFIG.snow.width;
+    particles[i + 1] = rng() * CONFIG.snow.height;
+    particles[i + 2] = (rng() - 0.5) * CONFIG.snow.depth;
+    particles[i + 3] = 0.07 + rng() * 0.12;
+    particles[i + 4] = rng() * TAU;
+    particles[i + 5] = 0.2 + rng() * 0.65;
+    particles[i + 6] = rng();
+  }
+  return { particles, point: new Float64Array(3) };
+}
+
+export { STRIDE, Kind };

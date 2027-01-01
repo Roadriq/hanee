@@ -1,4 +1,4 @@
-import siteData from '@/data/siteData';
+import { useSiteData } from '@/hooks/useSiteData';
 import SectionHeading from '@/components/SectionHeading';
 import Reveal from '@/components/Reveal';
 
@@ -13,6 +13,7 @@ function CornerMark({ className }: { className: string }) {
 }
 
 export default function Letter() {
+  const data = useSiteData();
   return (
     <section
       id="letter"
@@ -29,8 +30,8 @@ export default function Letter() {
 
       <div className="mx-auto max-w-2xl relative z-10">
         <SectionHeading
-          label={siteData.letter.label}
-          heading={siteData.letter.heading}
+          label={data.letter.label}
+          heading={data.letter.heading}
         />
 
         <Reveal type="scale" delay={2}>
@@ -67,15 +68,15 @@ export default function Letter() {
 
             <div className="relative z-10">
               <p className="text-label text-[var(--fg-muted)] mb-6 font-sans-ar">
-                {siteData.letter.date}
+                {data.letter.date}
               </p>
 
               <h3 className="ar-display text-display-sm text-[var(--fg)] mb-8">
-                {siteData.letter.greeting}
+                {data.letter.greeting}
               </h3>
 
               <div className="flex flex-col gap-6">
-                {siteData.letter.body.map((para, i) => (
+                {data.letter.body.map((para, i) => (
                   <p
                     key={i}
                     className="text-[var(--fg-soft)] leading-loose text-body font-sans-ar"
@@ -91,10 +92,10 @@ export default function Letter() {
                   aria-hidden="true"
                 />
                 <p className="text-[var(--fg-muted)] text-sm font-sans-ar">
-                  {siteData.letter.closing}
+                  {data.letter.closing}
                 </p>
                 <p className="ar-display text-display-sm text-gradient-warm">
-                  {siteData.letter.signature}
+                  {data.letter.signature}
                 </p>
               </div>
             </div>

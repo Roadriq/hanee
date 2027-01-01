@@ -1,8 +1,9 @@
-import siteData from '@/data/siteData';
+import { useSiteData } from '@/hooks/useSiteData';
 import SectionHeading from '@/components/SectionHeading';
 import Reveal from '@/components/Reveal';
 
 export default function LittleThings() {
+  const data = useSiteData();
   return (
     <section
       id="little"
@@ -19,12 +20,12 @@ export default function LittleThings() {
 
       <div className="mx-auto max-w-3xl relative z-10">
         <SectionHeading
-          label={siteData.littleThings.label}
-          heading={siteData.littleThings.heading}
+          label={data.littleThings.label}
+          heading={data.littleThings.heading}
         />
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {siteData.littleThings.items.map((item, i) => (
+          {data.littleThings.items.map((item, i) => (
             <Reveal key={i} type="up" delay={(i % 2) + 1}>
               <article className="surface-card card-lift p-6 md:p-7 h-full">
                 <div className="flex items-center gap-3 mb-3">

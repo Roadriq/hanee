@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { Pause, Play, RotateCcw, Snowflake } from 'lucide-react';
+import { Pause, Play, RotateCcw, Snowflake as SnowflakeIcon } from 'lucide-react';
 import { getTreeGeometry, initSnow } from '@/engine/christmas/geometry';
 import { renderScene } from '@/engine/christmas/renderer';
 import { computeTimeline } from '@/engine/christmas/animation';
@@ -179,7 +179,7 @@ export default function ChristmasTreeScene() {
               aria-label={snowOn ? 'إيقاف الثلج' : 'تشغيل الثلج'}
               className="theme-btn rounded-full border border-[var(--line-strong)] bg-[var(--bg-soft)]/70 px-4 py-2 text-sm text-[var(--fg-soft)] transition-colors hover:border-[var(--accent)]"
             >
-              <Snowflake className="inline w-4 h-4 me-1" />
+              <SnowflakeIcon className="inline w-4 h-4 me-1" />
               {snowOn ? 'الثلج يعمل' : 'الثلج متوقف'}
             </button>
           </>

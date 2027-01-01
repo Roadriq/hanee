@@ -5,7 +5,7 @@ export interface Vec3 {
 }
 
 export interface FoliagePoint extends Vec3 {
-  glyph: number;
+  glyph: string;
   shade: number;
   size: number;
   tier: number;

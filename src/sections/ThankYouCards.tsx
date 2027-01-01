@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
-import siteData from '@/data/siteData';
+import { useSiteData } from '@/hooks/useSiteData';
 import SectionHeading from '@/components/SectionHeading';
 import Reveal from '@/components/Reveal';
 
 export default function ThankYouCards() {
+  const data = useSiteData();
   const [openIdx, setOpenIdx] = useState<number | null>(null);
 
   const toggle = (i: number) => {
@@ -27,12 +28,12 @@ export default function ThankYouCards() {
 
       <div className="mx-auto max-w-5xl relative z-10">
         <SectionHeading
-          label={siteData.thankYou.label}
-          heading={siteData.thankYou.heading}
+          label={data.thankYou.label}
+          heading={data.thankYou.heading}
         />
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {siteData.thankYou.cards.map((card, i) => {
+          {data.thankYou.cards.map((card, i) => {
             const isOpen = openIdx === i;
             return (
               <Reveal key={i} type="up" delay={(i % 2) + 1}>

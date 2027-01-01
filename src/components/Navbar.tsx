@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { Menu, X } from 'lucide-react';
-import siteData from '@/data/siteData';
+import ThemeToggle from '@/components/ThemeToggle';
+import { useSiteData } from '@/hooks/useSiteData';
 import { useActiveSection } from '@/hooks/useReveal';
 
 interface NavbarProps {
@@ -10,7 +11,8 @@ interface NavbarProps {
 export default function Navbar({ entered }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const navIds = useMemo(() => siteData.nav.map((n) => n.id), []);
+  const data = useSiteData();
+  const navIds = useMemo(() => data.nav.map((n) => n.id), [data.nav]);
   const { active, scrollTo } = useActiveSection(navIds);
 
   useEffect(() => {
@@ -59,12 +61,12 @@ export default function Navbar({ entered }: NavbarProps) {
             tabIndex={0}
             onKeyDown={(e) => e.key === 'Enter' && handleNav('home')}
           >
-            {siteData.name}
+            {data.name}
           </span>
 
           {/* Desktop nav */}
           <ul className="hidden lg:flex items-center gap-7">
-            {siteData.nav.map((item) => (
+            {data.nav.map((item) => (
               <li key={item.id}>
                 <button
                   onClick={() => handleNav(item.id)}
@@ -80,15 +82,18 @@ export default function Navbar({ entered }: NavbarProps) {
             ))}
           </ul>
 
-          {/* Mobile toggle */}
-          <button
-            className="lg:hidden relative w-10 h-10 flex items-center justify-center text-[var(--fg-soft)]"
-            onClick={() => setMenuOpen((o) => !o)}
-            aria-label={menuOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
-            aria-expanded={menuOpen}
-          >
-            {menuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-          </button>
+          {/* Theme toggle + mobile toggle */}
+          <div className="flex items-center gap-3">
+            <ThemeToggle />
+            <button
+              className="lg:hidden relative w-10 h-10 flex items-center justify-center text-[var(--fg-soft)]"
+              onClick={() => setMenuOpen((o) => !o)}
+              aria-label={menuOpen ? 'إغلاق القائمة' : 'فتح القائمة'}
+              aria-expanded={menuOpen}
+            >
+              {menuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            </button>
+          </div>
         </nav>
       </header>
 
@@ -100,7 +105,7 @@ export default function Navbar({ entered }: NavbarProps) {
             onClick={() => setMenuOpen(false)}
           />
           <ul className="relative flex flex-col items-center justify-center h-full gap-6 px-6">
-            {siteData.nav.map((item, i) => (
+            {data.nav.map((item, i) => (
               <li
                 key={item.id}
                 className="animate-fade-in"
@@ -119,6 +124,9 @@ export default function Navbar({ entered }: NavbarProps) {
               </li>
             ))}
           </ul>
+          <div className="absolute bottom-8 inset-x-0 flex justify-center">
+            <ThemeToggle variant="full" />
+          </div>
         </div>
       )}
     </>

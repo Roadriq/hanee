@@ -1,10 +1,11 @@
 import { useState, useCallback } from 'react';
 import { Sparkles } from 'lucide-react';
-import siteData from '@/data/siteData';
+import { useSiteData } from '@/hooks/useSiteData';
 import SectionHeading from '@/components/SectionHeading';
 import Reveal from '@/components/Reveal';
 
 export default function Surprise() {
+  const data = useSiteData();
   const [revealed, setRevealed] = useState(false);
 
   const reveal = useCallback(() => setRevealed(true), []);
@@ -25,7 +26,7 @@ export default function Surprise() {
 
       <div className="mx-auto max-w-xl relative z-10">
         <SectionHeading
-          label={siteData.surprise.label}
+          label={data.surprise.label}
           heading=""
         />
 
@@ -41,27 +42,27 @@ export default function Surprise() {
               <div className="flex flex-col items-center gap-6">
                 <Sparkles className="w-6 h-6 text-[var(--gold)] animate-gentle-pulse" />
                 <p className="text-[var(--fg-soft)] text-body leading-relaxed">
-                  {siteData.surprise.buttonHint}
+                  {data.surprise.buttonHint}
                 </p>
                 <button
                   onClick={reveal}
                   className="shimmer-btn rounded-full border border-[var(--accent)] bg-[var(--bg-soft)]/60 px-7 py-3 text-[var(--fg)] text-body font-sans-ar transition-all hover:border-[var(--accent-soft)] hover:bg-[var(--bg-warm)]/60"
                   aria-label="اكشف المفاجأة"
                 >
-                  {siteData.surprise.hint}
+                  {data.surprise.hint}
                 </button>
               </div>
             ) : (
               <div className="animate-fade-in flex flex-col items-center gap-5">
                 <h3 className="ar-display text-display-md text-gradient-warm">
-                  {siteData.surprise.title}
+                  {data.surprise.title}
                 </h3>
                 <span
                   className="block h-px w-20 bg-gradient-to-l from-transparent via-[var(--accent)] to-transparent"
                   aria-hidden="true"
                 />
                 <p className="text-[var(--fg-soft)] leading-loose text-body-lg max-w-md">
-                  {siteData.surprise.message}
+                  {data.surprise.message}
                 </p>
               </div>
             )}

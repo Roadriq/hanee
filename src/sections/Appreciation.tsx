@@ -1,9 +1,10 @@
-import siteData from '@/data/siteData';
+import { useSiteData } from '@/hooks/useSiteData';
 import SectionHeading from '@/components/SectionHeading';
 import Reveal from '@/components/Reveal';
 
 export default function Appreciation() {
-  const messages = siteData.appreciation.messages;
+  const data = useSiteData();
+  const messages = data.appreciation.messages;
 
   return (
     <section
@@ -21,8 +22,8 @@ export default function Appreciation() {
 
       <div className="mx-auto max-w-2xl relative z-10">
         <SectionHeading
-          label={siteData.appreciation.label}
-          heading={siteData.appreciation.heading}
+          label={data.appreciation.label}
+          heading={data.appreciation.heading}
         />
 
         <div className="flex flex-col">

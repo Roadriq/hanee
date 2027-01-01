@@ -1,8 +1,9 @@
-import siteData from '@/data/siteData';
+import { useSiteData } from '@/hooks/useSiteData';
 import SectionHeading from '@/components/SectionHeading';
 import Reveal from '@/components/Reveal';
 
 export default function ForYou() {
+  const data = useSiteData();
   return (
     <section
       id="foryou"
@@ -19,20 +20,20 @@ export default function ForYou() {
 
       <div className="mx-auto max-w-2xl relative z-10">
         <SectionHeading
-          label={siteData.forYou.label}
-          heading={siteData.forYou.heading}
+          label={data.forYou.label}
+          heading={data.forYou.heading}
         />
 
         <Reveal type="up" delay={1}>
           <p className="text-center text-[var(--fg-muted)] text-body mb-10 leading-relaxed">
-            {siteData.forYou.subheading}
+            {data.forYou.subheading}
           </p>
         </Reveal>
 
         <Reveal type="up" delay={2}>
           <div className="flex flex-col gap-5">
-            {siteData.forYou.lines.map((line, i) => {
-              const isLast = i === siteData.forYou.lines.length - 1;
+            {data.forYou.lines.map((line, i) => {
+              const isLast = i === data.forYou.lines.length - 1;
               return (
                 <p
                   key={i}

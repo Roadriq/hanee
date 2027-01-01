@@ -1,8 +1,9 @@
-import siteData from '@/data/siteData';
+import { useSiteData } from '@/hooks/useSiteData';
 import Particles from '@/components/Particles';
 import Reveal from '@/components/Reveal';
 
 export default function FinalMessage() {
+  const data = useSiteData();
   return (
     <section
       id="final"
@@ -32,13 +33,13 @@ export default function FinalMessage() {
       <div className="relative z-10 flex flex-col items-center text-center max-w-2xl gap-8">
         <Reveal type="blur" delay={1}>
           <span className="text-body text-[var(--fg-muted)] tracking-[0.3em] font-sans-ar">
-            {siteData.final.preName}
+            {data.final.preName}
           </span>
         </Reveal>
 
         <Reveal type="scale" delay={2}>
           <h2 className="ar-display text-display-lg text-gradient-warm text-shadow-soft">
-            {siteData.final.name}
+            {data.final.name}
           </h2>
         </Reveal>
 
@@ -52,13 +53,13 @@ export default function FinalMessage() {
 
         <Reveal type="up" delay={5}>
           <p className="text-body-lg text-[var(--fg-soft)] leading-loose max-w-xl">
-            {siteData.final.message}
+            {data.final.message}
           </p>
         </Reveal>
 
         <Reveal type="fade" delay={7}>
           <p className="text-label text-[var(--fg-muted)] mt-8 font-sans-ar">
-            {siteData.final.footer}
+            {data.final.footer}
           </p>
         </Reveal>
       </div>

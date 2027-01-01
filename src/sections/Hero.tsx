@@ -1,9 +1,13 @@
 import { ChevronDown } from 'lucide-react';
-import siteData from '@/data/siteData';
 import Particles from '@/components/Particles';
+import SnowLayer from '@/components/christmas/SnowLayer';
 import { useReveal } from '@/hooks/useReveal';
+import { useTheme } from '@/hooks/useTheme';
+import { useSiteData } from '@/hooks/useSiteData';
 
 export default function Hero() {
+  const data = useSiteData();
+  const { isChristmas } = useTheme();
   const { ref: nameRef, className: nameClass } = useReveal<HTMLHeadingElement>(
     'blur',
     2
@@ -49,34 +53,35 @@ export default function Hero() {
       />
 
       <Particles density={36} color={[200, 146, 140]} />
+      {isChristmas && <SnowLayer count={36} />}
 
       <div className="relative z-10 flex flex-col items-center text-center px-6 max-w-3xl">
         <span
           ref={labelRef}
           className={`text-label tracking-[0.35em] text-[var(--fg-muted)] mb-6 ${labelClass}`}
         >
-          {siteData.hero.label}
+          {data.hero.label}
         </span>
 
         <h1
           ref={nameRef}
           className={`ar-display text-display-xl text-gradient-warm text-shadow-soft mb-8 ${nameClass}`}
         >
-          {siteData.hero.line1}
+          {data.hero.line1}
         </h1>
 
         <p
           ref={paraRef}
           className={`text-body-lg text-[var(--fg-soft)] leading-relaxed max-w-xl ${paraClass}`}
         >
-          {siteData.hero.line2}
+          {data.hero.line2}
         </p>
       </div>
 
       {/* Scroll hint */}
       <div className="absolute bottom-10 left-1/2 -translate-x-1/2 flex flex-col items-center gap-2">
         <span className="text-label text-[var(--fg-muted)] font-sans-ar">
-          {siteData.hero.scroll}
+          {data.hero.scroll}
         </span>
         <ChevronDown
           className="w-5 h-5 text-[var(--accent-soft)] animate-scroll-hint"

@@ -10,10 +10,19 @@ import {
   SNOW_COLOR,
   STAR_COLOR,
 } from './config';
-import { clamp, TAU } from './math';
-import type { Projected, RenderOptions, Snowflake, TreeGeometry } from './types';
+import { clamp, makeProjector, TAU } from './math';
+import type { RenderOptions, Snowflake, TreeGeometry } from './types';
+import type { Projected } from './math';
 
 type ProjFn = (x: number, y: number, z: number, rot: number) => Projected;
+
+let thinFoliageCache: TreeGeometry['foliage'] | null = null;
+function getThinFoliage(geom: TreeGeometry): TreeGeometry['foliage'] {
+  if (!thinFoliageCache) {
+    thinFoliageCache = geom.foliage.filter((_, i) => i % 2 === 0);
+  }
+  return thinFoliageCache;
+}
 
 function shadeHex(hex: string, amt: number): string {
   const n = parseInt(hex.slice(1), 16);
@@ -334,14 +343,8 @@ export function renderScene(
   drawGroundSnow(ctx, cx, cy + treeScale * 0.015, treeScale * 0.34);
   drawTrunk(ctx, proj(0, 0, 0, rotation), treeScale * 0.5);
 
-  const foliageSkip = quality === 'low' ? 2 : quality === 'medium' ? 1 : 1;
-  if (foliageSkip > 1) {
-    // thin foliage for low quality by drawing every other point
-    const geomThin: TreeGeometry = {
-      ...geom,
-      foliage: geom.foliage.filter((_, i) => i % foliageSkip === 0),
-    };
-    drawFoliage(ctx, geomThin, proj, rotation, treeScale * 0.5, timeline.foliage);
+  if (quality === 'low') {
+    drawFoliage(ctx, { ...geom, foliage: getThinFoliage(geom) }, proj, rotation, treeScale * 0.5, timeline.foliage);
   } else {
     drawFoliage(ctx, geom, proj, rotation, treeScale * 0.5, timeline.foliage);
   }

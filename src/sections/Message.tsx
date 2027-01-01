@@ -1,8 +1,9 @@
-import siteData from '@/data/siteData';
+import { useSiteData } from '@/hooks/useSiteData';
 import SectionHeading from '@/components/SectionHeading';
 import Reveal from '@/components/Reveal';
 
 export default function Message() {
+  const data = useSiteData();
   return (
     <section
       id="message"
@@ -19,14 +20,14 @@ export default function Message() {
 
       <div className="mx-auto max-w-2xl relative z-10">
         <SectionHeading
-          label={siteData.message.label}
-          heading={siteData.message.heading}
+          label={data.message.label}
+          heading={data.message.heading}
           align="center"
         />
 
         <Reveal type="up" delay={1}>
           <div className="flex flex-col gap-5">
-            {siteData.message.lines.map((line, i) => (
+            {data.message.lines.map((line, i) => (
               <p
                 key={i}
                 className="text-body-lg text-[var(--fg-soft)] leading-loose text-center"
@@ -43,7 +44,7 @@ export default function Message() {
             aria-hidden="true"
           />
           <p className="ar-display text-display-sm text-gradient-rose text-center leading-relaxed px-4">
-            {siteData.message.emphasis}
+            {data.message.emphasis}
           </p>
           <span
             className="block h-px w-24 mx-auto mt-6 bg-gradient-to-l from-transparent via-[var(--accent)] to-transparent"
